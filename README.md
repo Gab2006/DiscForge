@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/discforge.png" alt="DiscForge Logo" width="120" />
+</p>
+
 # DiscForge — MP3 & CD Studio
 
 **DiscForge** is a local Windows desktop application built for searching music, downloading and converting tracks into **high-compatibility MP3 CBR** files (up to `320 kbps`, `44.1 kHz` / `48 kHz`) with **ID3v2.3 (UTF-16) + ID3v1** tags and **baseline JPEG** album artwork, and organizing ready-to-burn **MP3 CD projects** optimized for car stereos and standalone MP3 CD players.
