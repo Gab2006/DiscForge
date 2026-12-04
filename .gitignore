@@ -10,6 +10,8 @@ ENV/
 env/
 *.egg-info/
 .pytest_cache/
+build/
+dist/
 
 # Node / Frontend
 node_modules/

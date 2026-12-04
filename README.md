@@ -27,21 +27,36 @@
 
 ## Installation & Launch
 
-### Prerequisites
+### Option 1: Windows Installer (Recommended)
+
+For end users who want a ready-to-use desktop app without installing Python, Node.js, or FFmpeg manually:
+
+1. Download **`DiscForge-Setup-1.0.0.exe`** (from GitHub Releases, or build it locally with `build_installer.ps1`).
+2. Double-click **`DiscForge-Setup-1.0.0.exe`** and follow the setup wizard (supports English, Italian, Spanish, French, and German).
+   - Installs per-user by default (`%LOCALAPPDATA%\Programs\DiscForge`) without requiring administrator privileges.
+   - Bundles the compiled frontend, Python runtime, `ffmpeg.exe`, and `node.exe` out of the box.
+   - Stores your settings, history, and CD project in `%APPDATA%\DiscForge`.
+   - *Note*: If Windows SmartScreen warns about an unrecognized publisher, click **More info** → **Run anyway**.
+
+---
+
+### Option 2: Manual Setup & Build from Source
+
+#### Prerequisites
 
 - **Windows** (native desktop shell via `pywebview`)
 - **Python 3.10+** (recommended: Python 3.13)
 - **Node.js** (required to build the frontend and used by `yt-dlp` as a JS runtime)
 - **FFmpeg** installed and available in your system `PATH`
 
-### 1. Clone the repository
+#### 1. Clone the repository
 
 ```powershell
 git clone https://github.com/Gab2006/DiscForge.git
 cd DiscForge
 ```
 
-### 2. Set up the Python virtual environment
+#### 2. Set up the Python virtual environment
 
 ```powershell
 python -m venv .venv
@@ -49,7 +64,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### 3. Build the frontend
+#### 3. Build the frontend
 
 The desktop launcher serves the compiled static bundle from `frontend/dist/`, so you must build the frontend before launching:
 
@@ -60,7 +75,7 @@ npm run build
 cd ..
 ```
 
-### 4. Launch DiscForge
+#### 4. Launch DiscForge
 
 Double-click **`start.bat`**, or run from the project root:
 
@@ -68,7 +83,17 @@ Double-click **`start.bat`**, or run from the project root:
 .\.venv\Scripts\python.exe desktop.py
 ```
 
-### Development & Testing
+#### 5. Build Standalone Windows Installer
+
+To package DiscForge into a self-contained Windows installer (`DiscForge-Setup-<version>.exe`) with bundled Python runtime, `ffmpeg.exe`, and `node.exe` (requiring [Inno Setup 6](https://jrsoftware.org/isinfo.php)):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build_installer.ps1
+```
+
+The generated installer is written to `dist\installer\DiscForge-Setup-1.0.0.exe` (and the portable folder to `dist\DiscForge\`).
+
+#### Development & Testing
 
 - **Frontend dev server** (proxies `/api` to `http://127.0.0.1:5050`):
   ```powershell
@@ -88,8 +113,11 @@ Double-click **`start.bat`**, or run from the project root:
 DiscForge/
 ├── start.bat                        # Silent Windows launcher (.venv\Scripts\pythonw.exe)
 ├── desktop.py                       # pywebview desktop entry point + OS file dialogs + Waitress/Flask server
+├── build_installer.ps1              # Automated frontend + PyInstaller + Inno Setup 6 build script
 ├── requirements.txt                 # Python backend & desktop dependencies
+├── requirements-build.txt           # Packaging dependencies (PyInstaller)
 ├── assets/                          # Application icon files (.ico, .png)
+├── installer/                       # PyInstaller spec, Windows version info, and Inno Setup script (.iss)
 ├── backend/
 │   ├── __init__.py
 │   ├── app.py                       # Flask REST API, SSE (/api/events), and SPA static server

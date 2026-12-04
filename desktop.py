@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import ctypes
+import multiprocessing
+import os
 import socket
 import sys
 import threading
@@ -12,9 +15,48 @@ from typing import Any
 import webview
 
 from backend.app import create_app
-from backend.config import DATA_DIR, FRONTEND_DIST_DIR, load_settings
+from backend.config import ASSETS_DIR, DATA_DIR, FRONTEND_DIST_DIR, IS_FROZEN, load_settings
 
 PREFERRED_DESKTOP_PORT = 50573
+
+
+def _configure_stdio_for_gui() -> None:
+    """Ensure stdout/stderr are writable streams when launched without a console."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        log_dir = DATA_DIR / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_file = open(log_dir / "discforge.log", "a", encoding="utf-8", buffering=1)
+        if sys.stdout is None:
+            sys.stdout = log_file
+        if sys.stderr is None:
+            sys.stderr = log_file
+    except Exception:
+        devnull = open(os.devnull, "w", encoding="utf-8")
+        if sys.stdout is None:
+            sys.stdout = devnull
+        if sys.stderr is None:
+            sys.stderr = devnull
+
+
+def _set_windows_app_id() -> None:
+    """Set explicit AppUserModelID so Windows taskbar uses DiscForge's icon."""
+    if sys.platform != "win32":
+        return
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DiscForge.MP3CDStudio.1")
+    except Exception:
+        pass
+
+
+def _show_fatal_error(title: str, message: str) -> None:
+    print(f"{title}: {message}")
+    if sys.platform == "win32" and IS_FROZEN:
+        try:
+            ctypes.windll.user32.MessageBoxW(None, message, title, 0x10)
+        except Exception:
+            pass
 
 
 def _find_free_port() -> int:
@@ -70,8 +112,14 @@ def _detect_windows_theme_bg() -> str:
 
 def main() -> None:
     """Start local Flask server and open native Apple-styled desktop window."""
+    _configure_stdio_for_gui()
+    _set_windows_app_id()
+
     if not (FRONTEND_DIST_DIR / "index.html").is_file():
-        print("ERRORE: frontend/dist/index.html non trovato. Compila prima il frontend.")
+        _show_fatal_error(
+            "DiscForge — Errore di avvio",
+            "Bundle frontend (frontend/dist/index.html) non trovato. Compila prima il frontend.",
+        )
         sys.exit(1)
 
     window_holder: dict[str, Any] = {"window": None}
@@ -139,7 +187,7 @@ def main() -> None:
         text_select=True,
     )
     window_holder["window"] = window
-    icon_path = Path(__file__).resolve().parent / "assets" / "discforge.ico"
+    icon_path = ASSETS_DIR / "discforge.ico"
     start_kwargs: dict[str, Any] = {
         "debug": False,
         "private_mode": False,
@@ -155,5 +203,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    multiprocessing.freeze_support()
     main()
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -15,9 +16,59 @@ try:
 except ImportError:  # pragma: no cover
     _orjson = None  # type: ignore[assignment]
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = BASE_DIR / "data"
-FRONTEND_DIST_DIR = BASE_DIR / "frontend" / "dist"
+APP_NAME = "DiscForge"
+APP_VERSION = "1.0.0"
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+
+if IS_FROZEN:
+    APP_EXEC_DIR = Path(sys.executable).resolve().parent
+    RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", APP_EXEC_DIR))
+    BASE_DIR = APP_EXEC_DIR
+else:
+    APP_EXEC_DIR = Path(__file__).resolve().parent.parent
+    RESOURCE_DIR = APP_EXEC_DIR
+    BASE_DIR = APP_EXEC_DIR
+
+
+def _resolve_data_dir() -> Path:
+    override = (os.environ.get("DISCFORGE_DATA_DIR") or "").strip()
+    if override:
+        return Path(override).expanduser()
+    if IS_FROZEN:
+        appdata = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        return Path(appdata) / APP_NAME
+    return BASE_DIR / "data"
+
+
+def configure_bundled_tools() -> None:
+    """Prepend bundled bin/ directories (ffmpeg, node) to PATH when present."""
+    candidates = [
+        APP_EXEC_DIR / "bin",
+        RESOURCE_DIR / "bin",
+        BASE_DIR / "bin",
+    ]
+    current_path = os.environ.get("PATH", "")
+    parts = [p for p in current_path.split(os.pathsep) if p]
+    norm_existing = {os.path.normcase(os.path.normpath(p)) for p in parts}
+
+    prepend: list[str] = []
+    for candidate in candidates:
+        if candidate.is_dir():
+            c_str = str(candidate)
+            c_norm = os.path.normcase(os.path.normpath(c_str))
+            if c_norm not in norm_existing:
+                prepend.append(c_str)
+                norm_existing.add(c_norm)
+
+    if prepend:
+        os.environ["PATH"] = os.pathsep.join([*prepend, *parts])
+
+
+configure_bundled_tools()
+
+DATA_DIR = _resolve_data_dir()
+FRONTEND_DIST_DIR = RESOURCE_DIR / "frontend" / "dist"
+ASSETS_DIR = RESOURCE_DIR / "assets"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 HISTORY_FILE = DATA_DIR / "history.json"
 CD_PROJECT_FILE = DATA_DIR / "cd_project.json"
